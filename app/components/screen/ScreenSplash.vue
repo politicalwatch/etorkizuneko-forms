@@ -29,12 +29,13 @@ const { t } = useI18n()
       </h1>
 
       <!--
-        Smaller than the title, as in the mobile design (~47% of the width).
+        Smaller than the title, as in the mobile design (the blob ~47% of the
+        width; the box is 1.125× that for the frames' margin, see StageVisual).
         The size goes on a wrapper: StageVisual fills it (its w-full would win
         over a width class passed to it).
       -->
       <div class="absolute inset-0 flex items-center justify-center">
-        <div class="w-[47vw] shrink-0 sm:w-56">
+        <div class="w-[53vw] shrink-0 sm:w-63">
           <StageVisual />
         </div>
       </div>

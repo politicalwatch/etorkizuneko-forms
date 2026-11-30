@@ -2,6 +2,10 @@
 /*
  * The central animation, drawn by the app-wide player (useStage): which loop
  * it plays is up to the page, so every copy shows the same frame. Decorative.
+ *
+ * The frames leave a margin around the blob (it spans ~85% of them) so its
+ * glow fades out inside the frame instead of being cut at the edge. Boxes are
+ * sized for the blob to keep its look: ~1.125× what the blob alone would take.
  */
 const stage = useStage()
 const { ready } = stage
@@ -35,7 +39,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="pointer-events-none relative aspect-square w-full max-w-72"
+    class="pointer-events-none relative aspect-square w-full max-w-81"
     aria-hidden="true"
   >
     <canvas
