@@ -19,16 +19,18 @@ const worldNumber = computed(() => String(worldIndex + 1).padStart(2, '0'))
  * leaving element out of the flow before the next ones are inserted, and the
  * second one measures the section with both gone: the page collapsed to one
  * screen for that moment, and the browser clamped the scroll to the top.
- * Once the next world is in the flow, the hold goes.
+ * The hold goes once the old world has left, not as soon as the next one is
+ * in the flow: a shorter next world would shrink the page under the page's
+ * smooth scroll to the top, and iOS Safari drops that scroll when the shrink
+ * clamps its position (seen from world 3 to 4). By the time the old world is
+ * gone, the scroll is done.
  */
 const section = useTemplateRef<HTMLElement>('section')
 watch(() => worldIndex, () => {
   const el = section.value
   if (el) el.style.minHeight = `${el.offsetHeight}px`
 }, { flush: 'pre' })
-watch(() => worldIndex, () => {
-  requestAnimationFrame(() => section.value?.style.removeProperty('min-height'))
-}, { flush: 'post' })
+const releaseHeight = () => section.value?.style.removeProperty('min-height')
 </script>
 
 <template>
@@ -59,7 +61,10 @@ watch(() => worldIndex, () => {
     not change with the statement's length or the dots would jump: min-h fits
     the tallest question (4-line statement in Industria/es) and the spare room
     stays below the button -->
-    <TransitionDoor hinge="left">
+    <TransitionDoor
+      hinge="left"
+      @after-leave="releaseHeight"
+    >
       <div
         :key="worldIndex"
         class="relative flex flex-col gap-5 md:order-1 md:min-h-113"
