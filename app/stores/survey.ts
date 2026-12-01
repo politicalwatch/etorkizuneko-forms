@@ -111,6 +111,22 @@ export const useSurveyStore = defineStore('survey', () => {
     stepIndex.value = index
   }
 
+  /**
+   * Jumps to another world already reached (the wheel over the animation, on
+   * desktop). It lands on the world's first question; the dots lead on from
+   * there. Except the furthest world reached: back to the question where the
+   * person left off.
+   */
+  function goToWorld(worldIndex: number) {
+    const current = step.value
+    if (current.kind !== 'question' || current.worldIndex === worldIndex) return
+    const last = lastReachedQuestion(worldIndex)
+    if (last < 0) return
+    const reached = steps[reachedIndex.value]!
+    const isFurthest = reached.kind === 'question' && reached.worldIndex === worldIndex
+    goToQuestion(worldIndex, isFurthest ? last : 0)
+  }
+
   function reset() {
     profiling.value = emptyProfiling(instance)
     answers.value = {}
@@ -120,5 +136,5 @@ export const useSurveyStore = defineStore('survey', () => {
     responseToken.value = null
   }
 
-  return { profiling, answers, stepIndex, step, nextStep, direction, reachedStepId, responseToken, saveUnavailable, result, progress, finished, canGoBack, next, back, lastReachedQuestion, goToQuestion, reset }
+  return { profiling, answers, stepIndex, step, nextStep, direction, reachedStepId, responseToken, saveUnavailable, result, progress, finished, canGoBack, next, back, lastReachedQuestion, goToQuestion, goToWorld, reset }
 })

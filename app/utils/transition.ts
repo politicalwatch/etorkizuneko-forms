@@ -81,6 +81,9 @@ const ZOOM_BEHIND = 0.5
 const DOOR_MEDIA = '(min-width: 48rem)'
 /** Lets the old one mostly clear the way before the next one comes in. */
 export const DOOR_DELAY = 0.5
+const DOOR_ENTER = 1.1
+/** Seconds a door swap takes, from the old one leaving to the next one in place. */
+export const DOOR_SWAP = DOOR_DELAY + DOOR_ENTER
 
 // Where the element is: open towards the viewer, or behind its place.
 // Origin and depth are set, not tweened (a tweened origin would slide the hinge)
@@ -110,7 +113,7 @@ function doorPose(el: Element, hinge: Hinge, towards: boolean) {
 export const doorIn = (el: Element, hinge: Hinge, reverse = false) =>
   gsap.timeline()
     // From behind (from the viewer's side in reverse)
-    .from(el, { ...doorPose(el, hinge, reverse), duration: 1.1, ease: 'power3.out' }, 0)
+    .from(el, { ...doorPose(el, hinge, reverse), duration: DOOR_ENTER, ease: 'power3.out' }, 0)
     .from(el, { opacity: 0, duration: 0.45, ease: 'power1.out' }, 0)
 
 export const doorOut = (el: Element, hinge: Hinge, reverse = false) =>

@@ -35,6 +35,18 @@ watch(() => worldIndex, () => {
   if (el) el.style.minHeight = `${el.offsetHeight}px`
 }, { flush: 'pre' })
 const releaseHeight = () => section.value?.style.removeProperty('min-height')
+
+/*
+ * Desktop shortcut between worlds: the wheel over the animation (the centre
+ * of the screen) steps to the next or previous world, among those reached.
+ * One world per gesture, held through the doors. The buttons and dots still
+ * reach every question, so it's only a shortcut (and none on touch screens).
+ */
+const stage = useTemplateRef<HTMLElement>('stage')
+useWheelStep(stage, {
+  onStep: direction => store.goToWorld(worldIndex + direction),
+  holdMs: DOOR_SWAP * 1000
+})
 </script>
 
 <template>
@@ -64,7 +76,13 @@ const releaseHeight = () => section.value?.style.removeProperty('min-height')
       </h1>
     </TransitionDoor>
 
-    <StageVisual class="mx-auto md:order-2" />
+    <!-- On desktop the wheel over the animation moves between worlds -->
+    <div
+      ref="stage"
+      class="mx-auto w-full max-w-81 md:order-2 md:pointer-fine:cursor-ns-resize"
+    >
+      <StageVisual />
+    </div>
 
     <!-- Within a world the dots stay (and light up); only the question rises out
     and the next one in. On desktop the column is centered, so its height must
