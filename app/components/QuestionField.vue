@@ -20,6 +20,11 @@ const promptId = useId()
 const statementId = useId()
 const legendId = useId()
 
+// The first question opens the worlds: no way back into the profiling
+// (store.back refuses it too). Decided from the question itself, not the
+// current step: on the way in from the splash, it's shown before it's current
+const canGoBack = worldIndex > 0 || questionIndex > 0
+
 const draft = ref<number | null>(store.answers[questionId] ?? null)
 
 // Stores the answer if there is one; tells whether there was
@@ -89,8 +94,11 @@ function back() {
       />
     </div>
 
+    <!-- No way back from the first question (into the profiling): "Siguiente"
+    alone keeps its size on desktop, half the column -->
     <div class="flex gap-3 md:gap-5">
       <UButton
+        v-if="canGoBack"
         :label="t('app.back')"
         variant="outline"
         size="xl"
@@ -102,7 +110,7 @@ function back() {
         :label="t('app.next')"
         :disabled="draft == null"
         size="xl"
-        class="flex-1"
+        class="flex-1 md:max-w-[calc(50%-0.625rem)]"
       />
     </div>
   </form>

@@ -74,14 +74,18 @@ export const useSurveyStore = defineStore('survey', () => {
 
   /**
    * Back to the previous profiling field or question (from the first field,
-   * to the intro). Splashes are skipped: they are only ways through.
+   * to the intro). Never across a splash: they close a section, so the first
+   * question doesn't lead back into the profiling.
    */
+  const canGoBack = computed(() => {
+    const previous = steps[stepIndex.value - 1]
+    return !!previous && previous.kind !== 'splash'
+  })
+
   function back() {
-    let index = stepIndex.value - 1
-    while (index > 0 && steps[index]!.kind === 'splash') index--
-    if (index < 0) return
+    if (!canGoBack.value) return
     direction.value = 'back'
-    stepIndex.value = index
+    stepIndex.value--
   }
 
   function reset() {
@@ -93,5 +97,5 @@ export const useSurveyStore = defineStore('survey', () => {
     responseToken.value = null
   }
 
-  return { profiling, answers, stepIndex, step, nextStep, direction, reachedStepId, responseToken, saveUnavailable, result, progress, finished, next, back, reset }
+  return { profiling, answers, stepIndex, step, nextStep, direction, reachedStepId, responseToken, saveUnavailable, result, progress, finished, canGoBack, next, back, reset }
 })
