@@ -88,6 +88,29 @@ export const useSurveyStore = defineStore('survey', () => {
     stepIndex.value--
   }
 
+  const questionStepIndex = (worldIndex: number, questionIndex: number) =>
+    steps.findIndex(step =>
+      step.kind === 'question' && step.worldIndex === worldIndex && step.questionIndex === questionIndex
+    )
+
+  /**
+   * The furthest question of a world reached so far (0-based), or -1 if the
+   * world hasn't been reached: the questions up to it can be jumped to.
+   */
+  function lastReachedQuestion(worldIndex: number) {
+    return steps.filter((step, index) =>
+      step.kind === 'question' && step.worldIndex === worldIndex && index <= reachedIndex.value
+    ).length - 1
+  }
+
+  /** Jumps to a question already reached (QuestionDots), either way. */
+  function goToQuestion(worldIndex: number, questionIndex: number) {
+    const index = questionStepIndex(worldIndex, questionIndex)
+    if (index < 0 || index > reachedIndex.value || index === stepIndex.value) return
+    direction.value = index < stepIndex.value ? 'back' : 'forward'
+    stepIndex.value = index
+  }
+
   function reset() {
     profiling.value = emptyProfiling(instance)
     answers.value = {}
@@ -97,5 +120,5 @@ export const useSurveyStore = defineStore('survey', () => {
     responseToken.value = null
   }
 
-  return { profiling, answers, stepIndex, step, nextStep, direction, reachedStepId, responseToken, saveUnavailable, result, progress, finished, canGoBack, next, back, reset }
+  return { profiling, answers, stepIndex, step, nextStep, direction, reachedStepId, responseToken, saveUnavailable, result, progress, finished, canGoBack, next, back, lastReachedQuestion, goToQuestion, reset }
 })

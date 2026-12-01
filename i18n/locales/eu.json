@@ -87,6 +87,7 @@
     "title": "{number}. mundua",
     "prompt": "Zenbateraino zaude ados honako esaldi honekin?",
     "questionOf": "{current}. galdera, guztira {total}",
+    "questions": "Galderak",
     "scale": {
       "min": "Batere ez",
       "max": "Erabat"

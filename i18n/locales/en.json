@@ -87,6 +87,7 @@
     "title": "World {number}",
     "prompt": "To what extent do you agree with the following statement?",
     "questionOf": "Question {current} of {total}",
+    "questions": "Questions",
     "scale": {
       "min": "Not at all",
       "max": "Completely"

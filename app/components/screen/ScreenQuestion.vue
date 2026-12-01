@@ -84,6 +84,8 @@ const releaseHeight = () => section.value?.style.removeProperty('min-height')
         <QuestionDots
           :total="world.questions.length"
           :current="questionIndex"
+          :reached="store.lastReachedQuestion(worldIndex)"
+          @select="store.goToQuestion(worldIndex, $event)"
         />
 
         <TransitionElevator :reverse="reverse">

@@ -27,21 +27,15 @@ const canGoBack = worldIndex > 0 || questionIndex > 0
 
 const draft = ref<number | null>(store.answers[questionId] ?? null)
 
-// Stores the answer if there is one; tells whether there was
-function keep() {
-  if (draft.value == null) return false
-  store.answers[questionId] = draft.value
-  return true
-}
+// The answer goes to the store as soon as it's set: however the person leaves
+// the question (Siguiente, Anterior, a dot), it's there on coming back.
+// Every value of the dial is a valid answer.
+watch(draft, (value) => {
+  if (value != null) store.answers[questionId] = value
+})
 
 function submit() {
-  if (keep()) store.next()
-}
-
-// Going back keeps the answer, so it's there on coming back
-function back() {
-  keep()
-  store.back()
+  if (draft.value != null) store.next()
 }
 </script>
 
@@ -103,7 +97,7 @@ function back() {
         variant="outline"
         size="xl"
         class="flex-1"
-        @click="back"
+        @click="store.back()"
       />
       <UButton
         type="submit"

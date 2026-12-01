@@ -87,6 +87,7 @@
     "title": "Mundo {number}",
     "prompt": "¿Cómo de acuerdo estás con la siguiente frase?",
     "questionOf": "Pregunta {current} de {total}",
+    "questions": "Preguntas",
     "scale": {
       "min": "Para nada",
       "max": "Completamente"
