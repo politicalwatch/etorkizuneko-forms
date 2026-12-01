@@ -86,6 +86,10 @@ const isNewWorld = (step: Step, prev: Step) =>
 const main = useTemplateRef<HTMLElement>('main')
 const find = (selector: string) =>
   [...main.value?.querySelectorAll<HTMLElement>(selector) ?? []].find(el => !el.closest('[inert]'))
+// A new screen starts at the top too: going back from the worlds (taller than
+// the viewport on mobile) to the profiling, the page kept their scroll
+watch(screenKey, () => window.scrollTo({ top: 0, behavior: 'instant' }))
+
 watch(() => store.step, async (step, prev) => {
   const newWorld = isNewWorld(step, prev)
   if (newWorld) {

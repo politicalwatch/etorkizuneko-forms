@@ -8,12 +8,14 @@ import { gsap } from 'gsap'
  * where a side hinge makes little sense) the old one zooms towards the viewer
  * instead and the next one zooms in from behind. They overlap: the leaving
  * one is taken out of the flow where it was (so the parent must be
- * positioned) and made inert. With prefers-reduced-motion it is a plain
- * crossfade.
+ * positioned) and made inert. In reverse (going back) the moves swap: the old
+ * one swings back behind and the previous one in from the viewer's side. With
+ * prefers-reduced-motion it is a plain crossfade.
  */
-const { hinge = 'left' } = defineProps<{
+const { hinge = 'left', reverse = false } = defineProps<{
   // Side the door turns on
   hinge?: 'left' | 'right'
+  reverse?: boolean
 }>()
 
 const ANGLE = 75
@@ -60,15 +62,15 @@ function onEnter(el: Element, done: () => void) {
       done()
     }
   })
-    // From behind
-    .from(el, { ...motion(el, false), duration: 1.1, ease: 'power3.out' }, 0)
+    // From behind (from the viewer's side in reverse)
+    .from(el, { ...motion(el, reverse), duration: 1.1, ease: 'power3.out' }, 0)
     .from(el, { opacity: 0, duration: 0.45, ease: 'power1.out' }, 0)
 }
 
 function onLeave(el: Element, done: () => void) {
   pinLeaving(el as HTMLElement)
   gsap.timeline({ onComplete: done })
-    .to(el, { ...motion(el, true), duration: 0.7, ease: 'power2.in' }, 0)
+    .to(el, { ...motion(el, !reverse), duration: 0.7, ease: 'power2.in' }, 0)
     .to(el, { opacity: 0, duration: 0.7, ease: 'power3.in' }, 0)
 }
 </script>

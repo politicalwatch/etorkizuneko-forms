@@ -13,8 +13,9 @@ import manifest from '~/assets/stage/abstract-blob.json'
  *
  * Moving on, the animation never skips a frame: it turns around wherever it
  * is in the loop (the loops are symmetric, so it looks the same either way),
- * plays to the end of it and through the transition. Moving back (only on a
- * reset) it cuts.
+ * plays to the end of it and through the transition. Moving back one loop
+ * (the person went back a world) it plays the transition backwards, the same
+ * way; further back (a reset) it cuts.
  */
 
 /** Frame ranges of the loops, at 60 fps (AE timecode s:ff → s * 60 + ff). */
@@ -63,22 +64,25 @@ const ready = ref(false)
 const imageAt = (index: number) => images[manifest.frames[index]!] ?? null
 
 function step() {
-  if (target < loop) {
+  if (target < loop - 1) {
     loop = target
     frame = LOOPS[loop]![0]
     direction = 1
     return
   }
 
-  const next = target > loop ? frame + 1 : pingPong()
+  const next = target > loop ? frame + 1 : target < loop ? frame - 1 : pingPong()
   if (!imageAt(next)) return // still loading: hold, don't skip it
-  if (target > loop) direction = 1
+  if (target !== loop) direction = target > loop ? 1 : -1
   frame = next
   if (loop + 1 < LOOPS.length && frame === LOOPS[loop + 1]![0]) loop++
+  else if (loop > 0 && frame === LOOPS[loop - 1]![1]) loop--
 }
 
-// How long the next frame lasts: moving on to a later loop, it's a transition
-const frameMs = () => target > loop ? TRANSITION_MS : LOOP_MS
+// How long the next frame lasts: on the way to another loop, or back into
+// this one after turning around mid-transition, it's a transition
+const frameMs = () =>
+  target !== loop || frame > LOOPS[loop]![1] ? TRANSITION_MS : LOOP_MS
 
 function pingPong() {
   const [start, end] = LOOPS[loop]!

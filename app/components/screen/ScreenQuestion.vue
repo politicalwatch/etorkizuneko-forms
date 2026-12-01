@@ -10,6 +10,10 @@ const { worldIndex } = defineProps<{
 
 const { t } = useI18n()
 const { instance } = useInstance()
+const store = useSurveyStore()
+
+// Going back, every swap plays in reverse
+const reverse = computed(() => store.direction === 'back')
 
 const world = computed(() => instance.worlds[worldIndex]!)
 const worldNumber = computed(() => String(worldIndex + 1).padStart(2, '0'))
@@ -41,7 +45,10 @@ const releaseHeight = () => section.value?.style.removeProperty('min-height')
       md:grid md:grid-cols-[minmax(0,25rem)_1fr_auto] md:items-center md:gap-10 md:pe-8
     "
   >
-    <TransitionDoor hinge="right">
+    <TransitionDoor
+      hinge="right"
+      :reverse="reverse"
+    >
       <h1
         :key="worldIndex"
         tabindex="-1"
@@ -63,6 +70,7 @@ const releaseHeight = () => section.value?.style.removeProperty('min-height')
     stays below the button -->
     <TransitionDoor
       hinge="left"
+      :reverse="reverse"
       @after-leave="releaseHeight"
     >
       <div
@@ -74,7 +82,7 @@ const releaseHeight = () => section.value?.style.removeProperty('min-height')
           :current="questionIndex"
         />
 
-        <TransitionElevator>
+        <TransitionElevator :reverse="reverse">
           <QuestionField
             :key="questionIndex"
             :world-index="worldIndex"

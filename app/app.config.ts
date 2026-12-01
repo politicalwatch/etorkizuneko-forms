@@ -37,7 +37,11 @@ export default defineAppConfig({
             ]
           }
         }
-      }
+      },
+      compoundVariants: [
+        // "Anterior": a full brand ring, not the default half-faded one
+        { color: 'primary', variant: 'outline', class: 'ring-primary' }
+      ]
     },
 
     // Every field in the design is a pill, so it's the default variant

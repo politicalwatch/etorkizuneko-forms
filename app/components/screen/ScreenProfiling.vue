@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // The profiling section. It stays put from one field to the next (the page
-// keeps it mounted); only the field rises out and the next one in.
+// keeps it mounted); only the field rises out and the next one in (sinks
+// and comes down, going back).
 defineProps<{ fieldIndex: number }>()
 
 const { t } = useI18n()
+const store = useSurveyStore()
 </script>
 
 <template>
@@ -18,7 +20,7 @@ const { t } = useI18n()
       {{ t('profiling.title') }}
     </h1>
 
-    <TransitionElevator>
+    <TransitionElevator :reverse="store.direction === 'back'">
       <ProfilingField
         :key="fieldIndex"
         :field-index="fieldIndex"

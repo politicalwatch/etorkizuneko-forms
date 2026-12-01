@@ -23,7 +23,7 @@ export async function useResponsePersistence() {
   async function send() {
     const body = {
       locale: locale.value,
-      step: store.stepId,
+      step: store.reachedStepId,
       profiling: store.profiling,
       answers: store.answers
     }

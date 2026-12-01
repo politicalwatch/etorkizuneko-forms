@@ -22,10 +22,21 @@ const legendId = useId()
 
 const draft = ref<number | null>(store.answers[questionId] ?? null)
 
-function submit() {
-  if (draft.value == null) return
+// Stores the answer if there is one; tells whether there was
+function keep() {
+  if (draft.value == null) return false
   store.answers[questionId] = draft.value
-  store.next()
+  return true
+}
+
+function submit() {
+  if (keep()) store.next()
+}
+
+// Going back keeps the answer, so it's there on coming back
+function back() {
+  keep()
+  store.back()
 }
 </script>
 
@@ -78,12 +89,21 @@ function submit() {
       />
     </div>
 
-    <UButton
-      type="submit"
-      :label="t('app.next')"
-      :disabled="draft == null"
-      size="xl"
-      class="w-full md:w-32"
-    />
+    <div class="flex gap-3 md:gap-5">
+      <UButton
+        :label="t('app.back')"
+        variant="outline"
+        size="xl"
+        class="flex-1"
+        @click="back"
+      />
+      <UButton
+        type="submit"
+        :label="t('app.next')"
+        :disabled="draft == null"
+        size="xl"
+        class="flex-1"
+      />
+    </div>
   </form>
 </template>

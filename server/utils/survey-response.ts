@@ -39,7 +39,7 @@ function buildResponseSchema(instance: InstanceDefinition) {
 
   return z.strictObject({
     locale: z.enum(['es', 'eu', 'en']),
-    // How far the person got: the step they are on now
+    // How far the person got: the furthest step reached (going back doesn't lower it)
     step: z.enum(stepIds as [string, ...string[]]),
     profiling: z.strictObject(Object.fromEntries(
       instance.profiling.map(field => [field.id, profilingValueSchema(field).optional()])

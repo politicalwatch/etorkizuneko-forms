@@ -52,13 +52,25 @@ function onSelect(value: string | string[] | null) {
   else text.value = value ?? ''
 }
 
-function submit() {
-  if (!isValid.value) return
+// Stores the draft if it's valid; tells whether it was
+function keep() {
+  if (!isValid.value) return false
   const value = multiple
     ? choices.value
     : field.kind === 'number' ? Number(text.value) : text.value
   Object.assign(store.profiling, { [field.id]: value })
-  store.next()
+  return true
+}
+
+function submit() {
+  if (keep()) store.next()
+}
+
+// Going back keeps a valid answer (it's there on coming back); an invalid
+// draft is dropped and the stored answer stays
+function back() {
+  keep()
+  store.back()
 }
 </script>
 
@@ -111,12 +123,21 @@ function submit() {
       @update:model-value="onSelect"
     />
 
-    <UButton
-      type="submit"
-      :label="t('app.next')"
-      :disabled="!isValid"
-      size="xl"
-      class="w-full md:mt-4 md:w-32"
-    />
+    <div class="flex gap-3 md:mt-4 md:gap-5">
+      <UButton
+        :label="t('app.back')"
+        variant="outline"
+        size="xl"
+        class="flex-1 md:w-32 md:flex-none"
+        @click="back"
+      />
+      <UButton
+        type="submit"
+        :label="t('app.next')"
+        :disabled="!isValid"
+        size="xl"
+        class="flex-1 md:w-32 md:flex-none"
+      />
+    </div>
   </form>
 </template>

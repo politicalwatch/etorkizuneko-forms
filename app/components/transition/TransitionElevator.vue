@@ -6,16 +6,22 @@ import { gsap } from 'gsap'
  * and the next one rises into place from below, both through blur and fade,
  * while everything around stays still. They overlap: the leaving one is taken
  * out of the flow where it was (so the parent must be positioned) and made
- * inert. With prefers-reduced-motion it is a plain crossfade.
+ * inert. In reverse (going back) it runs downwards: the old one sinks and the
+ * previous one comes down from above. With prefers-reduced-motion it is a
+ * plain crossfade.
  */
+const { reverse = false } = defineProps<{
+  reverse?: boolean
+}>()
 
 // How far they travel: the next one comes from well below, the old one only
-// drifts up as it fades
-const ENTER_DISTANCE = '30vh'
-const LEAVE_DISTANCE = '-8vh'
+// drifts up as it fades (in vh)
+const ENTER_DISTANCE = 30
+const LEAVE_DISTANCE = -8
 const BLUR = 'blur(10px)'
 
-const motion = (y: string) => (prefersReducedMotion() ? {} : { y, filter: BLUR })
+const motion = (distance: number) =>
+  prefersReducedMotion() ? {} : { y: `${reverse ? -distance : distance}vh`, filter: BLUR }
 
 function onEnter(el: Element, done: () => void) {
   gsap.from(el, {

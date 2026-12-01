@@ -24,8 +24,15 @@ export const useSurveyStore = defineStore('survey', () => {
 
   const stepIndex = ref(0)
   const step = computed(() => steps[stepIndex.value]!)
-  const stepId = computed(() => stepKey(instance, step.value))
   const nextStep = computed(() => steps[stepIndex.value + 1] ?? null)
+  // Which way the last move went: the screens play their swaps in reverse
+  // when going back
+  const direction = ref<'forward' | 'back'>('forward')
+
+  // Furthest step reached: saved as how far the response got, so going back
+  // doesn't make it look shorter than it is
+  const reachedIndex = ref(0)
+  const reachedStepId = computed(() => stepKey(instance, steps[reachedIndex.value]!))
 
   // Signed reference to this response's Notion row, set by the first save
   // (useResponsePersistence). Lives only in memory: a reload starts a new one.
@@ -59,15 +66,32 @@ export const useSurveyStore = defineStore('survey', () => {
   const finished = computed(() => ['result', 'thanks', 'outro'].includes(step.value.kind))
 
   function next() {
-    if (stepIndex.value < steps.length - 1) stepIndex.value++
+    if (stepIndex.value >= steps.length - 1) return
+    direction.value = 'forward'
+    stepIndex.value++
+    reachedIndex.value = Math.max(reachedIndex.value, stepIndex.value)
+  }
+
+  /**
+   * Back to the previous profiling field or question (from the first field,
+   * to the intro). Splashes are skipped: they are only ways through.
+   */
+  function back() {
+    let index = stepIndex.value - 1
+    while (index > 0 && steps[index]!.kind === 'splash') index--
+    if (index < 0) return
+    direction.value = 'back'
+    stepIndex.value = index
   }
 
   function reset() {
     profiling.value = emptyProfiling(instance)
     answers.value = {}
     stepIndex.value = 0
+    reachedIndex.value = 0
+    direction.value = 'forward'
     responseToken.value = null
   }
 
-  return { profiling, answers, stepIndex, step, stepId, nextStep, responseToken, saveUnavailable, result, progress, finished, next, reset }
+  return { profiling, answers, stepIndex, step, nextStep, direction, reachedStepId, responseToken, saveUnavailable, result, progress, finished, next, back, reset }
 })
