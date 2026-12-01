@@ -8,43 +8,24 @@ import { gsap } from 'gsap'
  * out of the flow where it was (so the parent must be positioned) and made
  * inert. In reverse (going back) it runs downwards: the old one sinks and the
  * previous one comes down from above. With prefers-reduced-motion it is a
- * plain crossfade.
+ * plain crossfade. The motions live in utils/transition.ts.
  */
 const { reverse = false } = defineProps<{
   reverse?: boolean
 }>()
 
-// How far they travel: the next one comes from well below, the old one only
-// drifts up as it fades (in vh)
-const ENTER_DISTANCE = 30
-const LEAVE_DISTANCE = -8
-const BLUR = 'blur(10px)'
-
-const motion = (distance: number) =>
-  prefersReducedMotion() ? {} : { y: `${reverse ? -distance : distance}vh`, filter: BLUR }
-
 function onEnter(el: Element, done: () => void) {
-  gsap.from(el, {
-    ...motion(ENTER_DISTANCE),
-    opacity: 0,
-    duration: 0.75,
-    // Let the old one mostly clear the way first
-    delay: 0.3,
-    ease: 'power3.out',
-    clearProps: 'transform,filter,opacity',
-    onComplete: done
-  })
+  elevatorIn(el, reverse)
+    .delay(ELEVATOR_DELAY)
+    .eventCallback('onComplete', () => {
+      gsap.set(el, { clearProps: 'transform,filter,opacity' })
+      done()
+    })
 }
 
 function onLeave(el: Element, done: () => void) {
   pinLeaving(el as HTMLElement)
-  gsap.to(el, {
-    ...motion(LEAVE_DISTANCE),
-    opacity: 0,
-    duration: 0.45,
-    ease: 'power2.in',
-    onComplete: done
-  })
+  elevatorOut(el, reverse).eventCallback('onComplete', done)
 }
 </script>
 

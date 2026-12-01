@@ -38,9 +38,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <!-- data-stage: found by the stage morph (stageMorph) -->
   <div
     class="pointer-events-none relative aspect-square w-full max-w-81"
     aria-hidden="true"
+    data-stage
   >
     <canvas
       ref="canvas"

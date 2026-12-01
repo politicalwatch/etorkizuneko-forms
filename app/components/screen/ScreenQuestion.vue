@@ -38,6 +38,8 @@ const releaseHeight = () => section.value?.style.removeProperty('min-height')
 </script>
 
 <template>
+  <!-- data-door: the hinge each part swings on when the stage morph (into and
+  out of the worlds) moves it, as its TransitionDoor does -->
   <section
     ref="section"
     class="
@@ -51,6 +53,7 @@ const releaseHeight = () => section.value?.style.removeProperty('min-height')
     >
       <h1
         :key="worldIndex"
+        data-door="right"
         tabindex="-1"
         class="
           text-[2.75rem] leading-none font-semibold uppercase outline-none
@@ -75,6 +78,7 @@ const releaseHeight = () => section.value?.style.removeProperty('min-height')
     >
       <div
         :key="worldIndex"
+        data-door="left"
         class="relative flex flex-col gap-5 md:order-1 md:min-h-113"
       >
         <QuestionDots

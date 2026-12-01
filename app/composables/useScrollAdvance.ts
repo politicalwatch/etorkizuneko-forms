@@ -3,47 +3,57 @@ import { Observer } from 'gsap/Observer'
 
 // Share of the travel past which letting go completes the move
 const THRESHOLD = 0.25
-// Seconds the cover takes to catch up with the input: turns wheel steps into a glide
+// Seconds the move takes to catch up with the input: turns wheel steps into a glide
 const SCRUB_SMOOTHING = 0.3
+// A wheel or trackpad has no "let go": seconds of quiet that count as one.
+// Long enough to scrub back and forth across wheel notches and trackpad
+// strokes (at 0.15 s the move settled between any two of them)
+const WHEEL_SETTLE = 0.8
 
 const FORWARD_KEYS = ['ArrowDown', 'PageDown', ' ']
 
+export interface ScrollAdvanceOptions {
+  /**
+   * Builds the move to the next step as a paused timeline (progress 0: as
+   * now; 1: the next step in place). Called inside a gsap.context, reverted
+   * when the move is dropped or rebuilt (on resize, as it may measure).
+   */
+  build: (cover: HTMLElement) => gsap.core.Timeline
+  /** The move is going to complete (let go past THRESHOLD, a key, advance()). */
+  onCommit?: () => void
+  /** The move has completed. */
+  onAdvance: () => void
+}
+
 /**
- * Scroll-driven move to the next step. `cover` is the next screen, laid over
- * the current one: while it is mounted, scrolling (wheel, trackpad or swipe)
- * makes it rise from the bottom, following the input. Letting go past
+ * Scroll-driven move to the next step. `cover` holds the next screen, laid
+ * over the current one: while it is mounted, scrolling (wheel, trackpad or
+ * swipe) plays the move built for it, following the input. Letting go past
  * THRESHOLD completes the move and calls `onAdvance`; before that, it falls
- * back. Arrow down, Page down and Space, or `advance()` (e.g. from a button),
- * play the whole move.
- *
- * With prefers-reduced-motion the cover fades in instead of sliding.
+ * back. Scrolling all the way through completes it too. With a wheel or
+ * trackpad, WHEEL_SETTLE of quiet counts as letting go. Arrow down, Page
+ * down and Space, or `advance()` (e.g. from a button), play the whole move.
  */
 export function useScrollAdvance(
-  cover: Readonly<Ref<HTMLElement | null>>,
-  onAdvance: () => void
+  cover: MaybeRefOrGetter<HTMLElement | null>,
+  { build, onCommit, onAdvance }: ScrollAdvanceOptions
 ) {
-  let el: HTMLElement | null = null
+  let timeline: gsap.core.Timeline | null = null
   let observer: Observer | undefined
   let progress = 0
   let advancing = false
-  let reducedMotion = false
 
-  // Cover state for a progress: 0 = out of view, 1 = in place
   function moveTo(target: number, duration: number, ease: string, onComplete?: () => void) {
-    gsap.to(el, {
-      ...(reducedMotion ? { autoAlpha: target } : { yPercent: 100 * (1 - target) }),
-      duration,
-      ease,
-      overwrite: true,
-      onComplete
-    })
+    if (!timeline) return
+    gsap.to(timeline, { progress: target, duration, ease, overwrite: true, onComplete })
   }
 
   // delta in px, positive = forward
   function scrubBy(delta: number) {
     if (advancing) return
     progress = gsap.utils.clamp(0, 1, progress + delta / window.innerHeight)
-    moveTo(progress, SCRUB_SMOOTHING, 'power3.out')
+    if (progress === 1) advance()
+    else moveTo(progress, SCRUB_SMOOTHING, 'power3.out')
   }
 
   function release() {
@@ -57,11 +67,12 @@ export function useScrollAdvance(
   }
 
   function advance() {
-    if (advancing || !el) return
+    if (advancing || !timeline) return
     advancing = true
     observer?.disable()
-    // Shorter when the cover is already partly in
-    moveTo(1, 0.35 + 0.5 * (1 - progress), 'power2.inOut', onAdvance)
+    onCommit?.()
+    // The rest of the move at its own pace: shorter when partly done
+    moveTo(1, timeline.duration() * (1 - timeline.progress()), 'none', onAdvance)
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -71,17 +82,30 @@ export function useScrollAdvance(
     advance()
   }
 
-  watch(cover, (element, _, onCleanup) => {
-    if (!element) return
+  watch(() => toValue(cover), (el, _, onCleanup) => {
+    if (!el) return
+    const element = el
 
-    el = element
     progress = 0
     advancing = false
-    reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    let context = gsap.context(() => {
+      timeline = build(element)
+    })
+
+    // The move may depend on the layout (the stage morph measures where the
+    // animation is): rebuild it where it was
+    function rebuild() {
+      if (advancing) return
+      gsap.killTweensOf(timeline)
+      context.revert()
+      context = gsap.context(() => {
+        timeline = build(element)
+      })
+      timeline!.progress(progress)
+    }
 
     gsap.registerPlugin(Observer)
-    gsap.set(el, reducedMotion ? { autoAlpha: 0 } : { yPercent: 100 })
-
     observer = Observer.create({
       target: window,
       type: 'wheel,touch',
@@ -97,18 +121,33 @@ export function useScrollAdvance(
       onStop: (self) => {
         if (self.event.type === 'wheel') release()
       },
-      onStopDelay: 0.15
+      onStopDelay: WHEEL_SETTLE
     })
     window.addEventListener('keydown', onKeydown)
+    window.addEventListener('resize', rebuild)
 
     onCleanup(() => {
       observer?.kill()
       observer = undefined
       window.removeEventListener('keydown', onKeydown)
-      gsap.killTweensOf(element)
-      el = null
+      window.removeEventListener('resize', rebuild)
+      gsap.killTweensOf(timeline)
+      context.revert()
+      timeline = null
     })
   })
 
   return { advance }
+}
+
+/**
+ * The plain move: the next screen rises from the bottom over the current one
+ * (with prefers-reduced-motion, it fades in).
+ */
+export function coverRise(cover: HTMLElement): gsap.core.Timeline {
+  return gsap.timeline({ paused: true }).fromTo(
+    cover,
+    prefersReducedMotion() ? { autoAlpha: 0 } : { yPercent: 100 },
+    { ...(prefersReducedMotion() ? { autoAlpha: 1 } : { yPercent: 0 }), duration: 0.85, ease: 'power2.inOut' }
+  )
 }
