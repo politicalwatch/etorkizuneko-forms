@@ -139,6 +139,37 @@ function stop() {
   raf = 0
 }
 
+// Attempts at a frame that fails to load, a second more apart each time
+const LOAD_ATTEMPTS = 5
+
+/*
+ * Loads one frame. The player holds on any frame it reaches before it's in,
+ * so a frame must never be given up on quietly: one left out would freeze
+ * the animation there for good. Failed loads are retried.
+ */
+async function load(base: string, id: number, attempt = 1): Promise<void> {
+  const image = new Image()
+  image.src = `${base}${String(id).padStart(3, '0')}.avif`
+  try {
+    await image.decode()
+  } catch (error) {
+    // WebKit can reject decode() for an image that did load (under memory
+    // pressure, or with the tab in the background): it's still drawable, and
+    // gets decoded when first drawn. Only a failed load is retried.
+    if (!image.complete || !image.naturalWidth) {
+      if (attempt >= LOAD_ATTEMPTS) {
+        console.error(`Stage frame ${id} could not be loaded`, error)
+        return
+      }
+      console.warn(`Stage frame ${id} failed to load, retrying`, error)
+      setTimeout(() => load(base, id, attempt + 1), attempt * 1000)
+      return
+    }
+  }
+  images[id] = image
+  if (id === manifest.frames[frame]) draw(true)
+}
+
 // Loads every frame in timeline order (the opening loop first), a few at a
 // time; the player waits for any it reaches before they're in
 function preload(base: string) {
@@ -149,15 +180,7 @@ function preload(base: string) {
   const worker = async (): Promise<void> => {
     const id = order[cursor++]
     if (id === undefined) return
-    const image = new Image()
-    image.src = `${base}${String(id).padStart(3, '0')}.avif`
-    try {
-      await image.decode()
-      images[id] = image
-      if (id === manifest.frames[frame]) draw(true)
-    } catch {
-      // Left out: the player holds on the frame before it
-    }
+    await load(base, id)
     return worker()
   }
   for (let n = 0; n < 4; n++) worker()
